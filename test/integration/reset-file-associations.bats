@@ -144,3 +144,38 @@ teardown() {
   assert_success
   refute_output --partial "com.apple.LaunchServices.OpenWith"
 }
+
+# ---------------------------------------------------------------------------
+# Regression: grep -q must not race its producer under pipefail (SC2337)
+# ---------------------------------------------------------------------------
+
+@test "attribute is detected when xattr is cut off by grep -q exiting early" {
+  local fixture stub_dir
+  fixture="${TEST_SANDBOX}/sigpipe-fixture"
+  stub_dir="${TEST_SANDBOX}/stub-bin"
+  mkdir -p "$fixture" "$stub_dir"
+  printf '%s\n' "# sample" > "${fixture}/sample.md"
+
+  # Stub xattr: print the matching attribute first, then write far more than
+  # a pipe buffer holds. grep -q exits on the first line, so the stub is cut
+  # off (SIGPIPE, or EPIPE when SIGPIPE is ignored) and exits non-zero. With
+  # `xattr | grep -q` under pipefail that non-zero status hid the match.
+  cat > "${stub_dir}/xattr" << 'STUB'
+#!/usr/bin/env bash
+if [[ $# -ne 1 ]]; then
+  exit 0
+fi
+printf '%s\n' "com.apple.LaunchServices.OpenWith"
+filler=$(printf '%01024d' 0)
+for _ in $(seq 1 2048); do
+  printf '%s\n' "$filler"
+done
+STUB
+  chmod +x "${stub_dir}/xattr"
+
+  PATH="${stub_dir}:${PATH}" run "$RESET_SCRIPT" --dry-run --no-confirm \
+    --skip-sampling --no-parallel --log-file "${TEST_SANDBOX}/sigpipe.log" \
+    -e md "$fixture"
+  assert_success
+  assert_output --partial "Files with custom associations: 1"
+}
