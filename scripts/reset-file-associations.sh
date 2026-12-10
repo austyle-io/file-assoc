@@ -141,7 +141,7 @@ get_console_timestamp() {
   if command -v gdate > /dev/null 2>&1; then
     # GNU date (if installed via brew)
     gdate +%H:%M:%S.%3N
-  elif date +%H:%M:%S.%N 2> /dev/null | grep -qv '%N'; then
+  elif grep -qv '%N' < <(date +%H:%M:%S.%N 2> /dev/null); then
     # If %N is supported, use it (Linux)
     date +%H:%M:%S.%3N
   else
@@ -689,7 +689,7 @@ process_file_worker() {
   local worker_id=$$
 
   # Check if file has LaunchServices extended attribute
-  if xattr "$file" 2> /dev/null | grep -q "com.apple.LaunchServices.OpenWith"; then
+  if grep -q "com.apple.LaunchServices.OpenWith" < <(xattr "$file" 2> /dev/null); then
     printf '%s\n' "HAS_ATTR" >> "$results_dir/worker-$worker_id.log"
 
     # Clear the attribute (unless dry run)
@@ -721,7 +721,7 @@ process_file() {
   apply_batch_pause $total_files
 
   # Check if file has LaunchServices extended attribute
-  if xattr "$file" 2> /dev/null | grep -q "com.apple.LaunchServices.OpenWith"; then
+  if grep -q "com.apple.LaunchServices.OpenWith" < <(xattr "$file" 2> /dev/null); then
     files_with_attrs=$((files_with_attrs + 1))
 
     log_debug "CHECK" "FILE=$file HAS_ATTR=true"
@@ -819,7 +819,7 @@ process_file_worker_with_ext() {
   local worker_id=$$
 
   # Check if file has LaunchServices extended attribute
-  if xattr "$file" 2> /dev/null | grep -q "com.apple.LaunchServices.OpenWith"; then
+  if grep -q "com.apple.LaunchServices.OpenWith" < <(xattr "$file" 2> /dev/null); then
     printf '%s\n' "HAS_ATTR:$file" >> "$results_dir/worker-$worker_id.log"
 
     # Clear the attribute if not in dry-run mode
@@ -1203,7 +1203,7 @@ analyze_sample() {
     fi
 
     # Check for attribute
-    if xattr "$file" 2> /dev/null | grep -q "com.apple.LaunchServices.OpenWith"; then
+    if grep -q "com.apple.LaunchServices.OpenWith" < <(xattr "$file" 2> /dev/null); then
       sample_with_attr=$((sample_with_attr + 1))
     fi
   done < "$temp_sample_file"
