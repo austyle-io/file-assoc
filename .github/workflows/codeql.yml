@@ -1,0 +1,36 @@
+name: CodeQL
+
+# Nightly code scanning, replacing CodeQL default setup, which analyzed every
+# pull request and could only be scheduled weekly. A public repository cannot
+# call the organization's internal reusable CodeQL workflow, so the job is
+# inline and runs on a GitHub-hosted runner. Default setup must be off for
+# this workflow's results to upload.
+on:
+  schedule:
+    - cron: "31 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (actions)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: actions
+          build-mode: none
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          # The category default setup used, so alerts carry over.
+          category: /language:actions

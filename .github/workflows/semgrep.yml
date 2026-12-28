@@ -7,17 +7,6 @@
 name: Semgrep
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches:
-      - main
-    paths:
-      - "**.sh"
-      - "**.bash"
-      - "**.yml"
-      - "**.yaml"
-      - ".github/workflows/semgrep.yml"
   schedule:
     # random minute to avoid the top-of-hour Actions load spike
     - cron: "49 0 * * *"
